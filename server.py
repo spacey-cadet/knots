@@ -46,7 +46,7 @@ from starlette.responses import JSONResponse
 
 load_dotenv()  # before the import below reads any env-driven config
 
-from knots import Conversation, engine, feedback, identity, presenter  # noqa: E402
+from knots import Conversation, engine, fastindex, feedback, identity, presenter  # noqa: E402
 from knots.ratelimit import RateLimiter  # noqa: E402
 
 limiter = RateLimiter()
@@ -268,4 +268,6 @@ if __name__ == "__main__":
     s = mcp.settings
     print(f"Starting MCP server on http://{s.host}:{s.port}/mcp (Streamable HTTP); "
           f"auth {'on' if identity.auth_configured() else 'OFF (stateless)'}")
+    if fastindex.enabled():
+        print(f"Fast mode: {len(fastindex.load())} indexed topics from {fastindex.path()}")
     mcp.run(transport="streamable-http")

@@ -190,7 +190,7 @@ def _record(ok: bool) -> None:
 def _provider() -> str | None:
     """"cohere", "titan" or None (hashed). A Cohere EMBED_MODEL_ID selects Cohere in auto and titan modes too."""
     mode = os.environ.get("EMBEDDER", "auto").lower()
-    if mode not in ("auto", "titan", "cohere"):
+    if os.environ.get("KNOTS_FAST") == "1" or mode not in ("auto", "titan", "cohere"):
         return None
     if mode == "auto" and not os.environ.get("BEDROCK_MODEL_ID"):
         return None
