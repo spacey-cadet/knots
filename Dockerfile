@@ -9,6 +9,7 @@ RUN pip install -r requirements.txt
 
 COPY knots ./knots
 COPY server.py .
+COPY scripts ./scripts
 
 # Persistent state (memory database, event log) lives in /data: mount a volume there.
 RUN useradd --system --uid 10001 knots && mkdir /data && chown knots /data

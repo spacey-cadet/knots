@@ -86,7 +86,7 @@ def model_id() -> str:
 
 def enabled() -> bool:
     return (os.environ.get("NOTES_LLM", "on").lower() != "off" and bool(model_id())
-            and os.environ.get("KNOTS_OFFLINE") != "1")
+            and os.environ.get("KNOTS_OFFLINE") != "1" and os.environ.get("KNOTS_FAST") != "1")
 
 
 def _bedrock():

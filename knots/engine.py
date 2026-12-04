@@ -31,8 +31,10 @@ Public functions (all async except where noted):
 from __future__ import annotations
 
 import asyncio
+import os
 from dataclasses import dataclass, field
 
+from . import fastindex
 from .catalogs import ContentItem, search_content
 from .contract import note_cards
 from .context import (Conversation, extract_history, profile_summary, recall_and_extract)
@@ -61,7 +63,14 @@ class Run:
 
     def plan(self) -> dict:
         """The knots-partner view. Always has `threads`, `picks`, `spoken` and `ask`."""
-        if not self.interests:
+        if not self.interests and self.extractor == "index":      # fast mode, subject not indexed
+            ask = "Is there another subject you have been curious about?"
+            say = "I don't have picks on that yet. " + ask
+            out = {"extractor": self.extractor, "threads": [],
+                   "picks": {"watch": [], "read": [], "explore": []}, "spoken": say, "ask": ask,
+                   "response": {"version": 1, "status": "empty", "say": say, "picks": [], "themes": [],
+                                "ask": ask, "extractor": self.extractor}}
+        elif not self.interests:
             out = {"extractor": self.extractor, "threads": [],
                    "picks": {"watch": [], "read": [], "explore": []},
                    "spoken": NOTHING_YET, "ask": "What have you been curious about lately?"}
@@ -112,6 +121,12 @@ async def run(session_texts: list[str] | None = None,
               request: str | None = None) -> Run:
     """The whole pipeline. `include_videos=None` defers to the INCLUDE_VIDEOS env flag.
     `search=False` stops after understanding (no catalog calls)."""
+    if fastindex.enabled() and search:                 # local index only: no model, catalog or memory calls
+        said = "\n".join(x for x in (query_text(session_texts, conversations), (request or "").strip()) if x)
+        interests, items = await asyncio.to_thread(
+            fastindex.lookup, said, include_videos if include_videos is not None
+            else os.environ.get("INCLUDE_VIDEOS") == "1")
+        return Run(interests=interests, extractor="index", items=items, query=said)
     # With no conversation context, a direct request can still provide a topic to recommend around.
     understanding_texts = session_texts or ([request] if request and request.strip() else None)
     interests, used, memory = await _understand(understanding_texts, conversations, user_id)
