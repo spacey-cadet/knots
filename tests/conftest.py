@@ -27,3 +27,10 @@ def _fresh_embedder_state(monkeypatch):
     yield
     embeddings.reset_breaker()
     catalogs._youtube_reset_for_tests()
+
+
+@pytest.fixture(autouse=True)
+def _no_local_index(monkeypatch, tmp_path):
+    """A developer's built index must not switch the rest of the tests onto the fast path."""
+    monkeypatch.delenv("KNOTS_FAST", raising=False)
+    monkeypatch.setenv("KNOTS_INDEX", str(tmp_path / "no_index.json"))

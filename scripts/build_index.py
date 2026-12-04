@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv()
+os.environ["KNOTS_FAST"] = "0"        # the build itself must use the live models and catalogs
 from knots import catalogs, extraction, fastindex  # noqa: E402
 
 

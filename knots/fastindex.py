@@ -1,8 +1,8 @@
 """
-Fast mode (KNOTS_FAST=1): answer from a prebuilt local index so a request makes no model or catalog calls.
+The default request path once an index exists: no model or catalog calls. KNOTS_FAST=0 turns it off.
 
 scripts/build_index.py runs the normal (slow) retrieval ahead of time for a list of topics and writes
-KNOTS_INDEX (default data/knots_index.json). At request time the person's words are matched to those topics
+KNOTS_INDEX (default knots/data/knots_index.json). At request time the person's words are matched to those topics
 by shared words. No shared word means no match: Knots says nothing rather than guessing.
 """
 from __future__ import annotations
@@ -14,17 +14,10 @@ from dataclasses import fields
 
 from .catalogs import ContentItem
 from .extraction import STOPWORDS, Interest
+from .fastmode import enabled, path  # noqa: F401
 
 MAX_TOPICS = 3
 _loaded: tuple[tuple[str, float], list] | None = None      # ((path, mtime), rows)
-
-
-def enabled() -> bool:
-    return os.environ.get("KNOTS_FAST") == "1"
-
-
-def path() -> str:
-    return os.environ.get("KNOTS_INDEX", "data/knots_index.json")
 
 
 def _words(text: str) -> set[str]:

@@ -269,5 +269,7 @@ if __name__ == "__main__":
     print(f"Starting MCP server on http://{s.host}:{s.port}/mcp (Streamable HTTP); "
           f"auth {'on' if identity.auth_configured() else 'OFF (stateless)'}")
     if fastindex.enabled():
-        print(f"Fast mode: {len(fastindex.load())} indexed topics from {fastindex.path()}")
+        print(f"Answering from {len(fastindex.load())} indexed topics in {fastindex.path()}")
+    else:
+        print(f"WARNING: live (slow) path. For fast answers run scripts/build_index.py ({fastindex.path()})")
     mcp.run(transport="streamable-http")
