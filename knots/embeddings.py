@@ -36,6 +36,8 @@ import time
 
 log = logging.getLogger("knots.embeddings")
 
+from . import fastmode
+
 DIM = 256
 DEFAULT_TITAN_MODEL = "amazon.titan-embed-text-v2:0"
 DEFAULT_COHERE_MODEL = "cohere.embed-v4:0"   # on-demand (10 RPM); use a global/geo cross-region profile id for 20+
@@ -190,7 +192,7 @@ def _record(ok: bool) -> None:
 def _provider() -> str | None:
     """"cohere", "titan" or None (hashed). A Cohere EMBED_MODEL_ID selects Cohere in auto and titan modes too."""
     mode = os.environ.get("EMBEDDER", "auto").lower()
-    if os.environ.get("KNOTS_FAST") == "1" or mode not in ("auto", "titan", "cohere"):
+    if fastmode.enabled() or mode not in ("auto", "titan", "cohere"):
         return None
     if mode == "auto" and not os.environ.get("BEDROCK_MODEL_ID"):
         return None
