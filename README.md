@@ -411,12 +411,6 @@ leads with the best medium. Skipping a poor-fit medium also saves a catalog call
 - **The heuristic fallback is weak** (frequency-based; it can pick words like
   "buy" as topics). It exists to keep the server answering, not to demo.
 - **No Reddit source yet.** `session_texts` expects Alexa+ conversation strings.
-- **Alexa+ add-on is not connected yet.** The Explorer is a manual MCP client, not an Alexa+ simulator; it cannot
-  show Alexa+'s automatic tool choice, voice response or device UI. The tool descriptions name the intended
-  recommendation trigger requests, but actual selection needs to be confirmed in an Alexa+ add-on test.
-- **Alexa+ account-linking OAuth is not configured.** The supplied Inspector capture reaches resource metadata but
-  gets 404 from OAuth authorization-server discovery. The app accepts bearer JWTs, but a compatible OAuth flow
-  and per-person identity mapping still need deployment work before linked profiles and feedback can be used.
 - **Pair selection is a fixed formula.** It combines the
   component picks' fit percentiles, their text similarity and a medium-level rule.
   No pairs have been labelled yet, so its thresholds and level ladder remain
