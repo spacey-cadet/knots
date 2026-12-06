@@ -1,4 +1,10 @@
+import os
+
 import pytest
+
+# server.py builds its tool list when imported. The older tests drive all seven tools; tests/test_addon_prep.py
+# checks the four-tool default on a freshly built server.
+os.environ.setdefault("KNOTS_ALL_TOOLS", "1")
 
 
 @pytest.fixture(autouse=True)
