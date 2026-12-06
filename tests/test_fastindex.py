@@ -20,7 +20,6 @@ def fast(tmp_path, monkeypatch):
     p = tmp_path / "index.json"
     p.write_text(json.dumps({"topics": [{"name": "free will", "interest": interest.to_dict(),
                                          "items": [i.to_dict() for i in items]}]}))
-    monkeypatch.setenv("KNOTS_FAST", "1")
     monkeypatch.setenv("KNOTS_INDEX", str(p))
 
     async def boom(*a, **k):
@@ -50,3 +49,12 @@ def test_videos_can_be_left_out(fast):
 def test_missing_index_is_empty(monkeypatch, tmp_path):
     monkeypatch.setenv("KNOTS_INDEX", str(tmp_path / "none.json"))
     assert fastindex.lookup("free will") == ([], [])
+
+
+def test_on_by_default_only_with_an_index(fast, monkeypatch, tmp_path):
+    assert fastindex.enabled()
+    monkeypatch.setenv("KNOTS_FAST", "0")
+    assert not fastindex.enabled()
+    monkeypatch.delenv("KNOTS_FAST")
+    monkeypatch.setenv("KNOTS_INDEX", str(tmp_path / "none.json"))
+    assert not fastindex.enabled()

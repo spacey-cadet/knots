@@ -1,4 +1,10 @@
+import os
+
 import pytest
+
+# server.py builds its tool list when imported. The older tests drive all seven tools; tests/test_addon_prep.py
+# checks the four-tool default on a freshly built server.
+os.environ.setdefault("KNOTS_ALL_TOOLS", "1")
 
 
 @pytest.fixture(autouse=True)
@@ -27,3 +33,10 @@ def _fresh_embedder_state(monkeypatch):
     yield
     embeddings.reset_breaker()
     catalogs._youtube_reset_for_tests()
+
+
+@pytest.fixture(autouse=True)
+def _no_local_index(monkeypatch, tmp_path):
+    """A developer's built index must not switch the rest of the tests onto the fast path."""
+    monkeypatch.delenv("KNOTS_FAST", raising=False)
+    monkeypatch.setenv("KNOTS_INDEX", str(tmp_path / "no_index.json"))

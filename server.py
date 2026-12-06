@@ -137,8 +137,10 @@ async def knots_partner(session_texts: list[str] | None = None, request: str | N
                            explain: bool = False) -> dict:
     """
     This is the primary user-facing recommendation tool. Call it when the person asks things like
-    "what are we doing today?", "what should I explore?", "what should I watch or read about [topic]?", or opens a
-    session with no specific request. Identifies the ideas and themes in context,
+    "what are we doing today?", "what should I explore?", "what should I watch or read about [topic]?",
+    "recommend a film, show, documentary, video or paper (movie, series, doc, article, study) on [topic]",
+    or opens a session with no specific request. It only knows subjects it has been prepared for: when it has
+    nothing on a subject it says so and asks for another, so never invent picks. Identifies the ideas and themes in context,
     including what's underneath, then suggests films,
     series and documentaries to watch, papers to read and videos to explore, each
     with its reason. `response.say` is a short line to read aloud; `response.ask`
@@ -211,11 +213,31 @@ async def forget_me(user_id: str | None = None) -> dict:
 
 TOOLS = (knots_partner, rate_pick, get_recommendations, extract_interests, search_content,
          what_do_you_remember, forget_me)
+# What Alexa+ is shown. Amazon builds the add-on from `tools/list`, wants one tool per customer request, and
+# requires every listed tool to work, so the overlapping lower-level tools stay out. The Explorer needs them all.
+ADDON_TOOLS = (knots_partner, rate_pick, what_do_you_remember, forget_me)
+
+
+def exposed_tools() -> tuple:
+    if os.environ.get("KNOTS_ALL_TOOLS") == "1" or os.environ.get("KNOTS_EXPLORER", "off").lower() == "on":
+        return TOOLS
+    return ADDON_TOOLS
 
 
 # ----------------------------------------------------------------------------------------------- routes
 async def health(_: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
+
+
+def _legal(render):
+    async def route(_: Request):
+        from starlette.responses import HTMLResponse, PlainTextResponse
+        from knots import legal
+        s = legal.settings()
+        if s is None:        # never publish a policy with blanks
+            return PlainTextResponse("Not available: set KNOTS_OPERATOR_NAME and KNOTS_CONTACT_EMAIL.", status_code=503)
+        return HTMLResponse(render(s))
+    return route
 
 
 async def alexa_route(request: Request):
@@ -252,10 +274,13 @@ def create_mcp() -> FastMCP:
             print("WARNING: KNOTS_USER_SALT is not set, so signed-in callers have no stable identity "
                   "(nothing will be remembered and feedback is refused).")
     server = FastMCP("knots", **kwargs)
-    for fn in TOOLS:
+    for fn in exposed_tools():
         server.tool()(fn)
     server.custom_route("/health", methods=["GET"])(health)
     server.custom_route("/alexa", methods=["POST"])(alexa_route)
+    from knots import legal
+    server.custom_route("/privacy", methods=["GET"])(_legal(legal.privacy))
+    server.custom_route("/terms", methods=["GET"])(_legal(legal.terms))
     from knots import explorer
     explorer.register(server, limiter)        # inert (404) unless KNOTS_EXPLORER=on
     return server
@@ -269,5 +294,7 @@ if __name__ == "__main__":
     print(f"Starting MCP server on http://{s.host}:{s.port}/mcp (Streamable HTTP); "
           f"auth {'on' if identity.auth_configured() else 'OFF (stateless)'}")
     if fastindex.enabled():
-        print(f"Fast mode: {len(fastindex.load())} indexed topics from {fastindex.path()}")
+        print(f"Answering from {len(fastindex.load())} indexed topics in {fastindex.path()}")
+    else:
+        print(f"WARNING: live (slow) path. For fast answers run scripts/build_index.py ({fastindex.path()})")
     mcp.run(transport="streamable-http")
